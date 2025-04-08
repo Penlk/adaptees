@@ -13,3 +13,8 @@ struct JoinResult {
 	Base base;
 	std::optional<Joined> joined;
 };
+
+template<typename Base, typename Value>
+struct Filter {
+
+};
