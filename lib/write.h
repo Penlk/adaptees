@@ -1,6 +1,7 @@
 #pragma once
 #include <sstream>
 #include <string>
+#include "concept_range.h"
 
 template<typename Stream>
 struct Write {
@@ -11,7 +12,7 @@ struct Write {
     Stream& stream_;
 };
 
-template<typename Range, typename Stream>
+template<Ranges Range, typename Stream>
 bool operator|(Range&& range, Write<Stream>&& adap) {
     for (const auto& el : range) {
         adap.stream_ << el << adap.delim_;

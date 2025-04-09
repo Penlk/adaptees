@@ -12,3 +12,6 @@
 #include "split_expected.h"
 #include "aggregate_by_key.h"
 #include "join.h"
+#include "dir.h"
+#include "open_files.h"
+#include "out.h"

@@ -4,6 +4,7 @@
 #include <list>
 #include <functional>
 #include "transform.h"
+#include "concept_range.h"
 
 template <typename Key, typename Value>
 struct KV {
@@ -29,7 +30,11 @@ struct IsKV<KV<K, V>> : std::true_type {
 };
 
 template<typename Range>
-concept RangeWithKV = requires(Range range) {IsKV<std::decay_t<decltype(*range.begin())>>::value ;};
+concept RangeWithKV = requires(Range range) {
+    requires Ranges<Range>;
+
+    IsKV<std::decay_t<decltype(*range.begin())>>::value ;
+};
 
 template<typename KV>
 requires requires {IsKV<std::decay_t<KV>>::value;}
@@ -39,7 +44,7 @@ struct GetKVID {
     }
 };
 
-template<typename Range, typename Left, typename ID>
+template<Ranges Range, typename Left, typename ID>
 struct Join {
     Range range_;
 
@@ -64,7 +69,7 @@ Join<TrueRange, std::decay_t<decltype(*range.begin())>,
 typename IsKV<std::decay_t<decltype(*range.begin())>>::K_>;
 
 
-template<typename Range, typename UFuncLeft, typename UFuncRight>
+template<Ranges Range, typename UFuncLeft, typename UFuncRight>
 Join(Range range, UFuncLeft left_id, UFuncRight right_id) -> 
 Join<Range, std::decay_t<typename unary_func_traits<UFuncLeft>::argument_type>, 
 typename unary_func_traits<UFuncLeft>::return_type>;

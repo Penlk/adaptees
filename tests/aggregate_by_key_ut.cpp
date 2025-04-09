@@ -66,3 +66,47 @@ TEST(AggregateByKeyTest, AggregatingWithSeveralOutputsForEachKey) {
         )
     );
 }
+
+TEST(AggregateByKeyExtraTest, ConcatenateStringsByFirstLetter) {
+    std::vector<std::string> input = {
+        "apple", "apricot", "banana", "avocado", "blueberry", "almond"
+    };
+
+    auto result = AsDataFlow(input)
+        | AggregateByKey(
+            std::string{}, 
+            [](const std::string& token, std::string& acc) {
+                if (acc.empty()) {
+                    acc = token;
+                } else {
+                    acc += "," + token;
+                }
+            },
+            [](const std::string& token) {
+                return token.front();
+            }
+        )
+        | AsVector();
+
+    ASSERT_THAT(
+        result,
+        ::testing::ElementsAre(
+            std::make_pair('a', std::string("apple,apricot,avocado,almond")),
+            std::make_pair('b', std::string("banana,blueberry"))
+        )
+    );
+}
+
+TEST(AggregateByKeyExtraTest, SumValuesByParity) {
+    std::vector<int> input = {1, 2, 3, 4, 5, 6, 7};
+
+    auto result = AsDataFlow(input)
+        | AggregateByKey(
+            0,
+            [](int value, int& acc) { acc += value; },
+            [](int value) { return static_cast<int>(value % 2); }
+        )
+        | AsVector();
+
+    ASSERT_THAT(result, ::testing::ElementsAre(std::make_pair(1, 16), std::make_pair(0, 12)));
+}

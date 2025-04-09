@@ -3,11 +3,16 @@
 #include <sstream>
 #include <vector>
 #include "adapter_view.h"
+#include "concept_range.h"
 
-template<typename Range>
+template<Ranges Range>
 struct SplitView;
 
-template<typename Iter>
+
+template<typename T>
+concept GettableChar = requires(T it, char symbol) {(*it).get(symbol);};
+
+template<GettableChar Iter>
 struct IteratorSplit;
 
 struct Split {
@@ -15,8 +20,8 @@ struct Split {
     template<typename Range>
     using View = SplitView<Range>;
 
-    template<typename Iter>
-    using const_iterator = IteratorSplit<Iter>;
+    template<GettableChar Iter>
+    using iterator = IteratorSplit<Iter>;
 
     Split(std::string delim) : delimeters(std::move(delim)) {}
     
@@ -27,16 +32,12 @@ struct Split {
     std::string delimeters;
 };
 
-template<typename Iter>
+template<GettableChar Iter>
 struct IteratorSplit {
     
-    IteratorSplit(Iter it, Iter end, const Split& adap) : it_(it), end_(end), adapter_(adap), counter_(0) {
-        if (it != end) {
-            token_ = it->str();
-        }
-    }
+    IteratorSplit(Iter it, Iter end, const Split& adap) : it_(it), end_(end), adapter_(adap), counter_(0) {}
 
-    std::string operator*() { 
+    std::string& operator*() { 
         return result_;
     }
 
@@ -45,12 +46,9 @@ struct IteratorSplit {
         result_.clear();
 
         while (it_ != end_) {
-            if (counter_ >= token_.size()) {
+            if (!((*it_).get(c))) {
                 if (result_.empty()) {
                     ++it_;
-                    if (it_ != end_) {
-                        token_ = it_->str();
-                    }
                     counter_ = 0;
                     continue;
                 } else {
@@ -58,7 +56,6 @@ struct IteratorSplit {
                 }
             }
 
-            c = token_[counter_];
             ++counter_;
 
             if (adapter_.Do(c)) {
@@ -79,19 +76,18 @@ struct IteratorSplit {
     Iter it_;
     Iter end_;
     std::string result_;
-    std::string token_;
     size_t counter_;
 };
 
-template<typename Range>
+template<Ranges Range>
 struct SplitView : public AdapterView<Range, Split> {
-    using const_iterator = IteratorSplit<typename Range::const_iterator>;
+    using iterator = IteratorSplit<typename Range::iterator>;
 
-    const_iterator begin() const {
-        return ++const_iterator(this->range_.begin(), this->range_.end(), this->adapter_);
+    iterator begin() {
+        return ++iterator(this->range_.begin(), this->range_.end(), this->adapter_);
     }
 
-    const_iterator end() const {
-        return const_iterator(this->range_.end(), this->range_.end(), this->adapter_);
+    iterator end() {
+        return iterator(this->range_.end(), this->range_.end(), this->adapter_);
     }
 };

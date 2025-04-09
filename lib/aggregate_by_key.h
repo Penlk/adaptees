@@ -3,28 +3,8 @@
 #include <map>
 #include <list>
 #include "adapter_view.h"
-#include "transform.h"
-
-template<typename T>
-struct binary_func_traits {};
-
-template<typename Class, typename Left, typename Right, typename Ret>
-struct binary_func_traits<Ret(Class::*)(Left, Right) const> {
-    using return_type = Ret;
-    using first_argument_type = Left;
-    using second_argument_type = Right;
-};
-
-template<typename Left, typename Right, typename Ret>
-struct binary_func_traits<Ret(*)(Left, Right)> {
-    using return_type = Ret;
-    using first_argument_type = Left;
-    using second_argument_type = Right;
-};
-
-template<typename Lambda>
-requires(requires(Lambda T) {&Lambda::operator();})
-struct binary_func_traits<Lambda> : binary_func_traits<decltype(&Lambda::operator())> {};
+#include "func_traits.h"
+#include "concept_range.h"
 
 template<typename Accum, typename Key, typename Value>
 struct AggregateByKey {
@@ -47,7 +27,7 @@ AggregateByKey<Accum, typename unary_func_traits<UFunc>::return_type,
 
 
 
-template<typename Range, typename Accum, typename Key, typename Value>
+template<Ranges Range, typename Accum, typename Key, typename Value>
 auto operator|(Range&& range, const AggregateByKey<Accum, Key, Value>& adapter) {
     std::list<std::pair<Key, Accum>> result;
     std::map<Key, Accum*> map;

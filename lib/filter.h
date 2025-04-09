@@ -1,39 +1,46 @@
 #pragma once
-#include "adapter_view.h"
 
-template<typename Iter, typename Function>
+#include <functional>
+#include "adapter_view.h"
+#include "func_traits.h"
+#include "concept_range.h"
+
+template<typename Iter, typename Arg>
 struct FilterIterator;
 
-template<typename Range, typename Function>
+template<Ranges Range, typename Arg>
 struct FilterView;
 
-template<typename Function>
+template<typename Arg>
 struct Filter {
 
     template<typename Iter>
-    using View = FilterView<Iter, Function>;
+    using View = FilterView<Iter, Arg>;
 
     template<typename Iter>
-    using const_iterator = FilterIterator<Iter, Function>;
+    using iterator = FilterIterator<Iter, Arg>;
 
-    Function func_;
-
-    Filter(Function&& func) : func_(std::forward<Function>(func)) {}
-
-    template<typename Arg>
-    bool Do(Arg&& value) {
-        return func_(value);
+    template<typename Function>
+    Filter(Function&& func) : checker_(std::forward<Function>(func)) {}
+    
+    bool Do(Arg value) const {
+        return checker_(value);
     }
+
+    std::function<bool(Arg)> checker_;
 };
 
-template<typename Iter, typename Function>
-struct FilterIterator {
-    Iter iter_;
-    Iter iter_end_;
-    Filter<Function>& adapter_;
+template<typename Function>
+Filter(Function&& func) -> Filter<typename unary_func_traits<Function>::argument_type>;
 
-    FilterIterator(Iter iter, Iter iter_end, Filter<Function>& adapter) 
-        : adapter_(adapter), iter_(iter), iter_end_(iter_end) {}
+template<typename Iter, typename Arg>
+struct FilterIterator {
+    FilterIterator(Iter iter, Iter iter_end, Filter<Arg>& adapter) 
+        : adapter_(adapter), iter_(iter), iter_end_(iter_end) {
+        
+        for (; iter_ != iter_end_ && !adapter_.Do(*iter_); ++iter_) {}
+        
+    }
 
     auto operator*() {
         return *iter_;
@@ -48,18 +55,18 @@ struct FilterIterator {
 
     bool operator!=(const FilterIterator& other) const { return iter_ != other.iter_; }
 
+    Iter iter_;
+    Iter iter_end_;
+    Filter<Arg>& adapter_;
 };
 
-template<typename Range, typename Function>
-struct FilterView : public AdapterView<Range, Filter<Function>> {
+template<Ranges Range, typename Arg>
+struct FilterView : public AdapterView<Range, Filter<Arg>> {
 
-    using const_iterator = FilterIterator<typename Range::const_iterator, Function>;
+    using iterator = FilterIterator<typename Range::iterator, Arg>;
 
     auto begin() {
-        auto it = this->range_.begin();
-        for (; it != this->range_.end() && !this->adapter_.Do(*it); ++it) {}
-        
-        return FilterIterator(it, this->range_.end(), this->adapter_);
+        return FilterIterator(this->range_.begin(), this->range_.end(), this->adapter_);
     }
 
     auto end() {

@@ -2,6 +2,7 @@
 #include <optional>
 #include "filter.h"
 #include "transform.h"
+#include "concept_range.h"
 
 template<typename T>
 struct FilterDropNullopt {
@@ -19,7 +20,7 @@ struct TransformDropNullopt {
 
 struct DropNullopt {};
 
-template<typename Range>
+template<Ranges Range>
 auto operator|(Range&& range, DropNullopt) {
     using value_type = typename std::decay_t<decltype(*range.begin())>::value_type;
     return range | Filter(FilterDropNullopt<value_type>()) | Transform(TransformDropNullopt<value_type>());

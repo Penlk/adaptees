@@ -64,3 +64,56 @@ TEST(SimpleTest, JoinComparators) {
         )
     );
 }
+
+TEST(JoinExtraTest, EmptyLeftYieldsEmpty) {
+    std::vector<KV<int, std::string>> left;
+    std::vector<KV<int, std::string>> right = {{1, "A"}, {2, "B"}};
+
+    auto result = AsDataFlow(left)
+        | Join(AsDataFlow(right))
+        | AsVector();
+
+    ASSERT_TRUE(result.empty());
+}
+
+struct Order {
+    int order_id;
+    int customer_id;
+    std::string item;
+
+    bool operator==(Order const& other) const = default;
+};
+
+struct Customer {
+    int id;
+    std::string name;
+
+    bool operator==(Customer const& other) const = default;
+};
+
+TEST(JoinExtraTest, JoinOrdersWithCustomersAndExtractNames) {
+    std::vector<Order> orders = {
+        {465, 1, "Matan"}, {6, 2, "OP"}, {6, 3, "Linal"}, {6, 4, "ISRPO"}
+    };
+
+    std::vector<Customer> customers = {
+        {1, "Dalevskya Olga"}, {2, "Vlag Sergy"}, {3, "Dalevskya"}
+    };
+
+    auto result = AsDataFlow(orders)
+        | Join(
+            AsDataFlow(customers),
+            [](Order const& o) { return o.customer_id; },
+            [](Customer const& c) { return c.id; }
+        ) | AsVector();
+
+    ASSERT_THAT(
+        result,
+        testing::ElementsAre(
+            JoinResult<Order, Customer>{ Order{465, 1, "Matan"}, Customer{1, "Dalevskya Olga"} },
+            JoinResult<Order, Customer>{ Order{6, 2, "OP"}, Customer{2, "Vlag Sergy"} },
+            JoinResult<Order, Customer>{ Order{6, 3, "Linal"}, Customer{3, "Dalevskya"} },
+            JoinResult<Order, Customer>{ Order{6, 4, "ISRPO"}, std::nullopt }
+        )
+    );
+}
