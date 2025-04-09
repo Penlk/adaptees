@@ -1,0 +1,26 @@
+#pragma once
+#include <optional>
+#include "filter.h"
+#include "transform.h"
+
+template<typename T>
+struct FilterDropNullopt {
+    bool operator()(const std::optional<T>& value) {
+        return value ? true : false;
+    }
+};
+
+template<typename T>
+struct TransformDropNullopt {
+    T operator()(const std::optional<T>& opt) {
+        return opt.value();
+    }
+};
+
+struct DropNullopt {};
+
+template<typename Range>
+auto operator|(Range&& range, DropNullopt) {
+    using value_type = typename std::decay_t<decltype(*range.begin())>::value_type;
+    return range | Filter(FilterDropNullopt<value_type>()) | Transform(TransformDropNullopt<value_type>());
+}

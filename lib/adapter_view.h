@@ -1,43 +1,51 @@
 #pragma once
+#include <vector>
+#include <string>
 
-template<typename Range, typename Adapter>
-struct AdapterView {
-    using StoredRange = std::decay_t<Range>;
-    using StoredAdapter = std::decay_t<Adapter>;
-
-    StoredAdapter adapter_;
-    StoredRange& range_;
-
-    AdapterView(Range& range, Adapter&& adapter) 
-        : range_(range), adapter_(std::forward<Adapter>(adapter)) {} 
-
-    auto begin() {
-        return Iterator(std::begin(range_), adapter_);
-    }
-
-    auto end() {
-        return Iterator(std::end(range_), adapter_);
-    }
-
-    template<typename Iter>
-    struct Iterator {
-        Iter iter_;
-        Adapter& ref_adapter_;
-    
-        Iterator(Iter iter, Adapter& adapter) 
-            : ref_adapter_(adapter), iter_(iter) {}
-
-        auto operator*() { return ref_adapter_.Do(*iter_); }
-
-        Iterator& operator++() { ++iter_; return *this; }
-
-        bool operator!=(const Iterator& other) const { return iter_ != other.iter_; }
-
-    };
+template<typename T>
+concept GettableString = requires(T obj) {
+    obj >> std::string();
 };
 
-template<typename Range, typename Adapter>
-requires requires(Range range) {std::begin(range);}
-AdapterView<Range, Adapter> operator|(Range&& range, Adapter&& adapter) {
-    return AdapterView<Range, Adapter>(std::forward<Range>(range), std::forward<Adapter>(adapter));
+template<typename T>
+concept View = requires(const T view) {
+    typename std::remove_reference_t<T>::const_iterator;
+    // view.begin();
+    // view.end();
+    {view.begin()} -> std::same_as<typename std::remove_reference_t<T>::const_iterator>;
+    {view.end()} -> std::same_as<typename std::remove_reference_t<T>::const_iterator>;
+};
+
+template<typename T>
+concept ReqRange = requires(T obj) {
+    
+    typename T::template View<typename std::vector<int>::iterator>;
+
+    // requires View<typename T::template View<typename std::vector<int>::iterator>>;
+};
+
+template<typename Range, ReqRange Adapter>
+struct AdapterView {
+    using Daughter = typename Adapter::template View<Range>;
+    using StoredRange = std::decay_t<Range>;
+
+    
+    AdapterView(Range begin, Range end, Adapter&& adapter) 
+    : begin_(begin), end_(end), adapter_(std::forward<Adapter>(adapter)) {} 
+    
+    auto begin() {
+        return static_cast<Daughter*>(this)->begin();
+    }
+    
+    auto end() {
+        return static_cast<Daughter*>(this)->end();
+    }
+    
+    const StoredRange range_;
+    Adapter adapter_;
+};
+
+template<typename Range, ReqRange Adapter>
+auto operator|(Range&& range, Adapter&& adapter) {
+    return AdapterView(range.begin(), range.end(), std::forward<Adapter>(adapter));
 }
