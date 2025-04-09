@@ -19,9 +19,9 @@ concept View = requires(const T view) {
 template<typename T>
 concept ReqRange = requires(T obj) {
     
-    typename T::template View<typename std::vector<int>::iterator>;
+    typename T::template View<typename std::vector<int>::const_iterator>;
 
-    // requires View<typename T::template View<typename std::vector<int>::iterator>>;
+    // requires View<typename T::template View<typename std::vector<int>::const_iterator>>;
 };
 
 template<typename Range, ReqRange Adapter>
@@ -29,9 +29,10 @@ struct AdapterView {
     using Daughter = typename Adapter::template View<Range>;
     using StoredRange = std::decay_t<Range>;
 
+    using const_iterator = typename Adapter::template const_iterator<typename StoredRange::const_iterator>;
     
-    AdapterView(Range begin, Range end, Adapter&& adapter) 
-    : begin_(begin), end_(end), adapter_(std::forward<Adapter>(adapter)) {} 
+    AdapterView(Range range, Adapter&& adapter) 
+    : range_(std::move(range)), adapter_(std::forward<Adapter>(adapter)) {} 
     
     auto begin() {
         return static_cast<Daughter*>(this)->begin();
@@ -41,11 +42,11 @@ struct AdapterView {
         return static_cast<Daughter*>(this)->end();
     }
     
-    const StoredRange range_;
+    StoredRange range_;
     Adapter adapter_;
 };
 
 template<typename Range, ReqRange Adapter>
 auto operator|(Range&& range, Adapter&& adapter) {
-    return AdapterView(range.begin(), range.end(), std::forward<Adapter>(adapter));
+    return AdapterView(std::forward<Range>(range), std::forward<Adapter>(adapter));
 }

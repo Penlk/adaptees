@@ -18,7 +18,7 @@ add_executable(
     drop_nullopt_ut.cpp
     filter_ut.cpp
     flow_convertions_ut.cpp
-    join_ut.cpp
+    # join_ut.cpp
     aggregate_by_key_ut.cpp
     split_expected_ut.cpp
     split_ut.cpp

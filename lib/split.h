@@ -7,10 +7,16 @@
 template<typename Range>
 struct SplitView;
 
+template<typename Iter>
+struct IteratorSplit;
+
 struct Split {
     
+    template<typename Range>
+    using View = SplitView<Range>;
+
     template<typename Iter>
-    using View = SplitView<Iter>;
+    using const_iterator = IteratorSplit<Iter>;
 
     Split(std::string delim) : delimeters(std::move(delim)) {}
     
@@ -79,13 +85,13 @@ struct IteratorSplit {
 
 template<typename Range>
 struct SplitView : public AdapterView<Range, Split> {
-    using iterator = IteratorSplit<Range>;
+    using const_iterator = IteratorSplit<typename Range::const_iterator>;
 
-    iterator begin() const {
-        return ++iterator(this->begin_, this->end_, this->adapter_);
+    const_iterator begin() const {
+        return ++const_iterator(this->range_.begin(), this->range_.end(), this->adapter_);
     }
 
-    iterator end() const {
-        return iterator(this->end_, this->end_, this->adapter_);
+    const_iterator end() const {
+        return const_iterator(this->range_.end(), this->range_.end(), this->adapter_);
     }
 };

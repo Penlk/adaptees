@@ -27,15 +27,15 @@
 template<typename Container>
 struct AsDataFlow {
 	using value_type = typename Container::value_type;
-	using iterator = typename Container::const_iterator;
+	using const_iterator = typename Container::const_iterator;
 
 	AsDataFlow(const Container& container) : container_(&container) {}
 
-	iterator begin() const {
+	const_iterator begin() const {
 		return (*container_).begin();
 	}
 
-	iterator end() const {
+	const_iterator end() const {
 		return (*container_).end();
 	}
 

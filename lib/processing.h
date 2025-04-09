@@ -10,6 +10,7 @@
 #include "write.h"
 #include "drop_nullopt.h"
 #include "split_expected.h"
+#include "aggregate_by_key.h"
 
 // template <typename Key, typename Value>
 // struct KV {

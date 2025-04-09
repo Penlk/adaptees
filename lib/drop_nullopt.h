@@ -5,14 +5,14 @@
 
 template<typename T>
 struct FilterDropNullopt {
-    bool operator()(const std::optional<T>& value) {
+    bool operator()(const std::optional<T>& value) const {
         return value ? true : false;
     }
 };
 
 template<typename T>
 struct TransformDropNullopt {
-    T operator()(const std::optional<T>& opt) {
+    T operator()(const std::optional<T>& opt) const {
         return opt.value();
     }
 };

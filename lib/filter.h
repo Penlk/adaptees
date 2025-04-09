@@ -13,6 +13,9 @@ struct Filter {
     template<typename Iter>
     using View = FilterView<Iter, Function>;
 
+    template<typename Iter>
+    using const_iterator = FilterIterator<Iter, Function>;
+
     Function func_;
 
     Filter(Function&& func) : func_(std::forward<Function>(func)) {}
@@ -50,16 +53,16 @@ struct FilterIterator {
 template<typename Range, typename Function>
 struct FilterView : public AdapterView<Range, Filter<Function>> {
 
-    using iterator = FilterIterator<Range, Function>;
+    using const_iterator = FilterIterator<typename Range::const_iterator, Function>;
 
     auto begin() {
-        auto it = this->begin_;
-        for (; it != this->end_ && !this->adapter_.Do(*it); ++it) {}
+        auto it = this->range_.begin();
+        for (; it != this->range_.end() && !this->adapter_.Do(*it); ++it) {}
         
-        return FilterIterator(it, this->end_, this->adapter_);
+        return FilterIterator(it, this->range_.end(), this->adapter_);
     }
 
     auto end() {
-        return FilterIterator(this->end_, this->end_, this->adapter_);
+        return FilterIterator(this->range_.end(), this->range_.end(), this->adapter_);
     }
 };
