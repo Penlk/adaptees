@@ -90,4 +90,12 @@ struct SplitView : public AdapterView<Range, Split> {
     iterator end() {
         return iterator(this->range_.end(), this->range_.end(), this->adapter_);
     }
+
+    iterator begin() const {
+        return ++iterator(this->range_.begin(), this->range_.end(), this->adapter_);
+    }
+
+    iterator end() const {
+        return iterator(this->range_.end(), this->range_.end(), this->adapter_);
+    }
 };

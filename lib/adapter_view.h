@@ -31,6 +31,14 @@ struct AdapterView {
     auto end() {
         return static_cast<Daughter*>(this)->end();
     }
+
+    auto begin() const {
+        return static_cast<const Daughter*>(this)->begin();
+    }
+    
+    auto end() const {
+        return static_cast<const Daughter*>(this)->end();
+    }
     
     StoredRange range_;
     Adapter adapter_;

@@ -164,3 +164,47 @@ auto operator|(RangeLeft&& range_left, const Join<RangeRight, LeftValue, ID>& ad
 
     return result;
 }
+
+template<typename T>
+struct IsPair : std::false_type {};
+
+template<typename K, typename V>
+struct IsPair<std::pair<K, V>> : std::true_type {
+    using K_ = K;
+    using V_ = V;
+};
+
+template<typename Range>
+concept RangeWithPair = requires(Range range) {
+    requires Ranges<Range>;
+
+    IsPair<std::decay_t<decltype(*range.begin())>>::value;
+};
+
+template<RangeWithPair RangeLeft, RangeWithKV RangeRight, typename LeftValue, typename ID>
+auto operator|(RangeLeft&& range_left, const Join<RangeRight, LeftValue, ID>& adapter) {
+    using LValueKV = std::decay_t<decltype(*range_left.begin())>;
+    using RValueKV = std::decay_t<decltype(*adapter.range_.begin())>;
+
+    using LValue = typename IsPair<LValueKV>::V_;
+    using RValue = typename IsKV<RValueKV>::V_;
+    
+
+    std::vector<JoinResult<LValue, RValue>> result;
+
+    for (const LValueKV& l_value : range_left) {
+        bool match = false;
+        for (const RValueKV& r_value : adapter.range_) {
+            if (l_value.first == r_value.key) {
+                match = true;
+                result.push_back(JoinResult<LValue, RValue>{l_value.second, r_value.value});
+            }
+        }
+
+        if (!match) {
+            result.push_back(JoinResult<LValue, RValue>{l_value.second, std::nullopt});
+        }
+    }
+
+    return result;
+}

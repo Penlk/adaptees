@@ -35,7 +35,7 @@ Filter(Function&& func) -> Filter<typename unary_func_traits<Function>::argument
 
 template<typename Iter, typename Arg>
 struct FilterIterator {
-    FilterIterator(Iter iter, Iter iter_end, Filter<Arg>& adapter) 
+    FilterIterator(Iter iter, Iter iter_end, const Filter<Arg>& adapter) 
         : adapter_(adapter), iter_(iter), iter_end_(iter_end) {
         
         for (; iter_ != iter_end_ && !adapter_.Do(*iter_); ++iter_) {}
@@ -57,7 +57,7 @@ struct FilterIterator {
 
     Iter iter_;
     Iter iter_end_;
-    Filter<Arg>& adapter_;
+    const Filter<Arg>& adapter_;
 };
 
 template<Ranges Range, typename Arg>
@@ -70,6 +70,14 @@ struct FilterView : public AdapterView<Range, Filter<Arg>> {
     }
 
     auto end() {
+        return FilterIterator(this->range_.end(), this->range_.end(), this->adapter_);
+    }
+
+    auto begin() const {
+        return FilterIterator(this->range_.begin(), this->range_.end(), this->adapter_);
+    }
+
+    auto end() const {
         return FilterIterator(this->range_.end(), this->range_.end(), this->adapter_);
     }
 };

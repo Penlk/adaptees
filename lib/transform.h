@@ -65,4 +65,12 @@ struct TransformView : public AdapterView<Range, Transform<Ret, Arg>> {
     iterator end() {
         return iterator(this->range_.end(), this->adapter_);
     }
+
+    iterator begin() const {
+        return iterator(this->range_.begin(), this->adapter_);
+    }
+
+    iterator end() const {
+        return iterator(this->range_.end(), this->adapter_);
+    }
 };
